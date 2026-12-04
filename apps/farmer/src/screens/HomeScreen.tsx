@@ -1,7 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
-  Animated,
-  Easing,
   Image,
   ScrollView,
   StyleSheet,
@@ -10,230 +8,215 @@ import {
   View,
 } from 'react-native';
 import {
-  Mic,
+  ArrowRight,
+  CheckCircle2,
   Package,
-  Sprout,
+  Plus,
   Volume2,
-  VolumeX,
-  Wallet,
 } from 'lucide-react-native';
 import {
   cardShadow,
   COLORS,
-  FARM_PRODUCTS,
-  formatCurrency,
-  formatNumber,
-  getProductName,
   heroShadow,
   Language,
   LanguageToggle,
-  Order,
+  OrderStatus,
+  PRODUCT_IMAGES,
   Screen,
   TRANSLATIONS,
 } from '@krishi/shared';
+import {
+  FARMER_COLORS,
+  FARMER_COPY,
+  formatFarmerNumber,
+  ListedHarvest,
+  OrdersSubTab,
+} from '../farmerContent';
 
 type HomeScreenProps = {
   lang: Language;
-  orders: Order[];
-  profit: number;
-  listening: boolean;
-  isSpeaking: boolean;
-  caption: string;
+  farmerName: string;
+  featuredOrderStatus: OrderStatus;
+  orderPrepared: boolean;
+  handoverDone: boolean;
+  listedHarvests: ListedHarvest[];
   onChangeLang: (lang: Language) => void;
-  onVoicePress: () => void;
   onSpeakText: (text: string) => void;
+  onOpenRegister: () => void;
+  onOpenAddHarvest: () => void;
+  onOpenOrders: (tab: OrdersSubTab) => void;
   onNavigate: (screen: Screen) => void;
-  onSpeakGuide: () => void;
 };
 
 export function HomeScreen({
   lang,
-  orders,
-  profit,
-  listening,
-  isSpeaking,
-  caption,
+  farmerName,
+  featuredOrderStatus,
+  orderPrepared,
+  handoverDone,
+  listedHarvests,
   onChangeLang,
-  onVoicePress,
   onSpeakText,
+  onOpenRegister,
+  onOpenAddHarvest,
+  onOpenOrders,
   onNavigate,
-  onSpeakGuide,
 }: HomeScreenProps) {
-  const [pulseAnim] = useState(() => new Animated.Value(1));
   const t = TRANSLATIONS[lang];
-  const h = t.home;
+  const hCopy = FARMER_COPY[lang].home;
 
-  useEffect(() => {
-    if (!listening) {
-      pulseAnim.setValue(1);
-      return;
-    }
+  const isPendingNewOrder = featuredOrderStatus === 'pending';
+  const latestHarvest = listedHarvests[0];
 
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.16,
-          duration: 650,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 650,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [listening, pulseAnim]);
+  const nextTaskTitle = handoverDone
+    ? hCopy.nextTaskDoneTitle
+    : orderPrepared
+      ? hCopy.nextTaskPreparedTitle
+      : hCopy.nextTaskTitle;
 
-  const pendingCount = orders.filter((o) => o.status === 'pending').length;
+  const nextTaskSub = handoverDone
+    ? hCopy.nextTaskDoneSub
+    : orderPrepared
+      ? hCopy.nextTaskPreparedSub
+      : hCopy.nextTaskSub;
+
+  const nextTaskTargetTab: OrdersSubTab = orderPrepared ? 'handover' : 'prepare';
 
   return (
     <ScrollView
       contentContainerStyle={styles.scrollContent}
       showsVerticalScrollIndicator={false}
     >
+      {/* Top Greeting Header (no notification icon) */}
       <View style={styles.topRow}>
-        <View style={styles.brandLockup}>
-          <View style={styles.brandIconBox}>
-            <Sprout color={COLORS.primary} size={20} strokeWidth={2.4} />
-          </View>
-          <Text style={styles.brandTitle}>{t.brandTitle}</Text>
-        </View>
-
-        <View style={styles.topActions}>
-          <LanguageToggle lang={lang} onChangeLang={onChangeLang} />
-
-          <TouchableOpacity
-            accessibilityLabel={isSpeaking ? t.stopAudioA11y : t.guide}
-            activeOpacity={0.8}
-            style={[styles.guideBtn, isSpeaking && styles.guideBtnActive]}
-            onPress={onSpeakGuide}
-          >
-            {isSpeaking ? (
-              <VolumeX color={COLORS.white} size={18} strokeWidth={2.2} />
-            ) : (
-              <Volume2 color={COLORS.primary} size={18} strokeWidth={2.2} />
-            )}
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={listening ? h.listening : h.tapToSpeak}
-        activeOpacity={0.9}
-        style={[styles.heroCard, listening && styles.heroCardListening]}
-        onPress={onVoicePress}
-      >
-        <View style={styles.micRingOuter}>
-          <Animated.View
-            style={[
-              styles.micPulseRing,
-              listening && styles.micPulseRingActive,
-              { transform: [{ scale: pulseAnim }] },
-            ]}
-          />
-          <View style={[styles.micCircle, listening && styles.micCircleActive]}>
-            <Mic color={COLORS.primaryDark} size={38} strokeWidth={2.3} />
-          </View>
-        </View>
-
-        <Text style={styles.micTitle}>
-          {listening ? h.listening : h.tapToSpeak}
-        </Text>
-
-        <Text style={styles.captionText} numberOfLines={2}>
-          {caption}
-        </Text>
-      </TouchableOpacity>
-
-      <View style={styles.bentoRow}>
         <TouchableOpacity
-          activeOpacity={0.82}
-          style={styles.bentoCard}
-          onPress={() => onNavigate('orders')}
+          activeOpacity={0.78}
+          style={styles.greetingCol}
+          onPress={onOpenRegister}
         >
-          <View style={styles.bentoTop}>
-            <View style={[styles.iconBadge, { backgroundColor: COLORS.blueSoft }]}>
-              <Package color={COLORS.blue} size={22} strokeWidth={2.2} />
-            </View>
-            {pendingCount > 0 ? (
-              <View style={styles.pendingPill}>
-                <Text style={styles.pendingPillText}>
-                  {formatNumber(pendingCount)}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-
-          <View style={styles.bentoBottom}>
-            <Text style={styles.bentoValue}>{h.ordersTitle}</Text>
-            <Text style={styles.bentoSub}>
-              {pendingCount > 0
-                ? h.awaitingReply(pendingCount)
-                : h.viewPickups}
-            </Text>
-          </View>
+          <Text style={styles.welcomeText}>{hCopy.welcome}</Text>
+          <Text style={styles.farmerName} numberOfLines={1}>
+            {farmerName || hCopy.defaultFarmerName}
+          </Text>
         </TouchableOpacity>
 
-        <TouchableOpacity
-          activeOpacity={0.82}
-          style={styles.bentoCard}
-          onPress={() => onNavigate('money')}
-        >
-          <View style={styles.bentoTop}>
-            <View style={[styles.iconBadge, { backgroundColor: COLORS.primarySoft }]}>
-              <Wallet color={COLORS.primary} size={22} strokeWidth={2.2} />
-            </View>
-            <Text style={styles.weekText}>{h.weekBadge}</Text>
-          </View>
-
-          <View style={styles.bentoBottom}>
-            <Text style={styles.bentoValue}>{formatCurrency(profit)}</Text>
-            <Text style={styles.bentoSub}>{t.money.netProfit}</Text>
-          </View>
-        </TouchableOpacity>
+        <LanguageToggle lang={lang} onChangeLang={onChangeLang} />
       </View>
 
-      <Text style={styles.sectionTitle}>{h.productsTitle}</Text>
+      {isPendingNewOrder ? (
+        /* Case 1: New Order Pending (exact Image 3) */
+        <TouchableOpacity
+          activeOpacity={0.9}
+          style={styles.goldCard}
+          onPress={() => onOpenOrders('new')}
+        >
+          <View style={styles.goldTopRow}>
+            <View style={styles.goldBadge}>
+              <Text style={styles.goldBadgeText}>
+                {hCopy.newOrderBadge(1)}
+              </Text>
+            </View>
 
-      <View style={styles.productsGrid}>
-        {FARM_PRODUCTS.map((product) => {
-          const name = getProductName(product, lang);
-          return (
             <TouchableOpacity
-              key={product.id}
-              activeOpacity={0.84}
-              style={styles.productCard}
-              onPress={() =>
-                onSpeakText(h.productSpeech(product.number, name, product.pricePerKg))
-              }
+              accessibilityLabel={t.listen}
+              activeOpacity={0.8}
+              style={styles.goldSpeakerBtn}
+              onPress={() => onSpeakText(hCopy.newOrderSpeech)}
             >
-              <View style={styles.productImgWrap}>
-                <Image
-                  source={product.image}
-                  style={styles.productImg}
-                  resizeMode="cover"
-                />
-                <View style={styles.numberBadge}>
-                  <Text style={styles.numberBadgeText}>{product.number}</Text>
-                </View>
-              </View>
+              <Volume2 color={COLORS.text} size={18} strokeWidth={2.2} />
+            </TouchableOpacity>
+          </View>
 
-              <View style={styles.productBody}>
-                <Text style={styles.productName}>{name}</Text>
-                <Text style={styles.productPrice}>
-                  {formatCurrency(product.pricePerKg)}
-                  <Text style={styles.productUnit}>{h.perKgShort}</Text>
-                </Text>
+          <View style={styles.goldMiddleRow}>
+            <View style={styles.goldTextCol}>
+              <Text style={styles.goldCropLabel}>{hCopy.needCropTitle}</Text>
+              <Text style={styles.goldWeight}>{hCopy.needCropWeight}</Text>
+            </View>
+
+            <Image
+              source={PRODUCT_IMAGES.tomato}
+              style={styles.goldCrateImg}
+              resizeMode="cover"
+            />
+          </View>
+
+          <View style={styles.goldBottomRow}>
+            <View style={styles.goldBottomTextCol}>
+              <Text style={styles.goldPickup}>{hCopy.pickupTomorrow}</Text>
+              <Text style={styles.goldViewDetails}>{hCopy.viewDetails}</Text>
+            </View>
+            <ArrowRight color={COLORS.text} size={20} strokeWidth={2.3} />
+          </View>
+        </TouchableOpacity>
+      ) : (
+        /* Case 2: No Pending New Order (exact Image 2) */
+        <>
+          <View style={styles.bentoRow}>
+            <TouchableOpacity
+              activeOpacity={0.88}
+              style={styles.sellCard}
+              onPress={onOpenAddHarvest}
+            >
+              <Plus color={COLORS.white} size={26} strokeWidth={2.4} />
+              <View style={styles.bentoBottom}>
+                <Text style={styles.sellTitle}>{hCopy.sellCropTitle}</Text>
+                <Text style={styles.sellSub}>{hCopy.sellCropSub}</Text>
               </View>
             </TouchableOpacity>
-          );
-        })}
+
+            <TouchableOpacity
+              activeOpacity={0.86}
+              style={styles.moneyCard}
+              onPress={() => onNavigate('money')}
+            >
+              <Package color={COLORS.primaryDark} size={24} strokeWidth={2.1} />
+              <View style={styles.bentoBottom}>
+                <Text style={styles.moneyAmount}>{hCopy.savedMoneyAmount}</Text>
+                <Text style={styles.moneyLabel}>{hCopy.savedMoneyLabel}</Text>
+              </View>
+            </TouchableOpacity>
+          </View>
+
+          {latestHarvest ? (
+            <TouchableOpacity
+              activeOpacity={0.82}
+              style={styles.harvestChip}
+              onPress={onOpenAddHarvest}
+            >
+              <CheckCircle2 color={COLORS.primary} size={17} strokeWidth={2.3} />
+              <Text style={styles.harvestChipText}>
+                {hCopy.harvestAddedChip(
+                  formatFarmerNumber(latestHarvest.kg, lang),
+                  lang === 'bn' ? latestHarvest.cropBn : latestHarvest.crop
+                )}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </>
+      )}
+
+      {/* Next Task Section (shared in both states) */}
+      <View style={styles.sectionBlock}>
+        <Text style={styles.sectionTitle}>{hCopy.nextTaskHeading}</Text>
+
+        <TouchableOpacity
+          activeOpacity={0.86}
+          style={styles.taskCard}
+          onPress={() => onOpenOrders(nextTaskTargetTab)}
+        >
+          <Image
+            source={PRODUCT_IMAGES.tomato}
+            style={styles.taskImg}
+            resizeMode="cover"
+          />
+
+          <View style={styles.taskTextCol}>
+            <Text style={styles.taskTitle}>{nextTaskTitle}</Text>
+            <Text style={styles.taskSub}>{nextTaskSub}</Text>
+          </View>
+
+          <ArrowRight color={COLORS.textMuted} size={18} strokeWidth={2.2} />
+        </TouchableOpacity>
       </View>
     </ScrollView>
   );
@@ -244,241 +227,208 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 24,
-    gap: 18,
+    gap: 22,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 10,
+    gap: 12,
   },
-  brandLockup: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  greetingCol: {
     flex: 1,
+    gap: 1,
   },
-  brandIconBox: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: COLORS.primarySoft,
-    borderWidth: 1,
-    borderColor: COLORS.primaryBorder,
-    alignItems: 'center',
-    justifyContent: 'center',
+  welcomeText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.textMuted,
   },
-  brandTitle: {
-    fontSize: 19,
-    fontWeight: '800',
+  farmerName: {
+    fontSize: 27,
+    fontWeight: '900',
     color: COLORS.text,
     letterSpacing: -0.4,
   },
-  topActions: {
+
+  goldCard: {
+    backgroundColor: FARMER_COLORS.goldBg,
+    borderRadius: 26,
+    padding: 20,
+    gap: 16,
+    ...cardShadow,
+  },
+  goldTopRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'space-between',
   },
-  guideBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.primarySoft,
-    borderWidth: 1,
-    borderColor: COLORS.primaryBorder,
+  goldBadge: {
+    backgroundColor: FARMER_COLORS.goldSoft,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 16,
+  },
+  goldBadgeText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.text,
+  },
+  goldSpeakerBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: FARMER_COLORS.goldSoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  guideBtnActive: {
-    backgroundColor: COLORS.primaryDark,
-    borderColor: COLORS.primaryDark,
-  },
-
-  heroCard: {
-    backgroundColor: COLORS.primaryDark,
-    borderRadius: 26,
-    paddingVertical: 22,
-    paddingHorizontal: 20,
+  goldMiddleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    ...heroShadow,
+    justifyContent: 'space-between',
+    gap: 14,
   },
-  heroCardListening: {
-    backgroundColor: '#153A28',
+  goldTextCol: {
+    flex: 1,
+    gap: 2,
   },
-  micRingOuter: {
-    width: 102,
-    height: 102,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  micPulseRing: {
-    position: 'absolute',
-    width: 98,
-    height: 98,
-    borderRadius: 49,
-    backgroundColor: 'rgba(230, 239, 228, 0.16)',
-    borderWidth: 1.5,
-    borderColor: 'rgba(230, 239, 228, 0.4)',
-  },
-  micPulseRingActive: {
-    backgroundColor: 'rgba(230, 239, 228, 0.3)',
-    borderColor: 'rgba(230, 239, 228, 0.78)',
-  },
-  micCircle: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    backgroundColor: COLORS.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.primaryBorder,
-  },
-  micCircleActive: {
-    backgroundColor: '#D5E5D2',
-  },
-  micTitle: {
-    color: COLORS.white,
+  goldCropLabel: {
     fontSize: 21,
     fontWeight: '800',
-    letterSpacing: -0.3,
+    color: COLORS.text,
   },
-  captionText: {
-    color: COLORS.primarySoft,
-    fontSize: 13,
+  goldWeight: {
+    fontSize: 34,
+    fontWeight: '900',
+    color: COLORS.text,
+    letterSpacing: -0.6,
+  },
+  goldCrateImg: {
+    width: 92,
+    height: 74,
+    borderRadius: 16,
+    backgroundColor: COLORS.surfaceWarm,
+  },
+  goldBottomRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  goldBottomTextCol: {
+    flex: 1,
+    gap: 2,
+  },
+  goldPickup: {
+    fontSize: 14,
     fontWeight: '600',
-    textAlign: 'center',
-    lineHeight: 19,
+    color: COLORS.textSecondary,
+  },
+  goldViewDetails: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: COLORS.text,
   },
 
   bentoRow: {
     flexDirection: 'row',
     gap: 14,
   },
-  bentoCard: {
+  sellCard: {
     flex: 1,
-    backgroundColor: COLORS.surface,
-    borderRadius: 22,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    backgroundColor: COLORS.primaryDark,
+    borderRadius: 26,
+    padding: 20,
+    minHeight: 152,
     justifyContent: 'space-between',
-    minHeight: 126,
-    ...cardShadow,
+    ...heroShadow,
   },
-  bentoTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  iconBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pendingPill: {
-    backgroundColor: COLORS.danger,
-    minWidth: 24,
-    height: 24,
-    paddingHorizontal: 7,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pendingPillText: {
+  sellTitle: {
+    fontSize: 22,
+    fontWeight: '900',
     color: COLORS.white,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  weekText: {
-    color: COLORS.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  bentoBottom: {
-    gap: 2,
-    marginTop: 14,
-  },
-  bentoValue: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: COLORS.text,
     letterSpacing: -0.3,
   },
-  bentoSub: {
-    fontSize: 12,
+  sellSub: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#D5E5D2',
+  },
+  moneyCard: {
+    flex: 1,
+    backgroundColor: COLORS.surface,
+    borderRadius: 26,
+    padding: 20,
+    minHeight: 152,
+    justifyContent: 'space-between',
+    ...cardShadow,
+  },
+  bentoBottom: {
+    gap: 3,
+    marginTop: 16,
+  },
+  moneyAmount: {
+    fontSize: 25,
+    fontWeight: '900',
+    color: COLORS.text,
+    letterSpacing: -0.4,
+  },
+  moneyLabel: {
+    fontSize: 13,
     fontWeight: '600',
     color: COLORS.textMuted,
   },
 
+  harvestChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primarySoft,
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  harvestChipText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.primaryDark,
+    flex: 1,
+  },
+
+  sectionBlock: {
+    gap: 12,
+  },
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  productsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 14,
-  },
-  productCard: {
-    width: '47.8%',
-    backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    ...cardShadow,
-  },
-  productImgWrap: {
-    width: '100%',
-    height: 112,
-    backgroundColor: COLORS.surfaceWarm,
-    position: 'relative',
-  },
-  productImg: {
-    width: '100%',
-    height: '100%',
-  },
-  numberBadge: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: COLORS.primaryDark,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  numberBadgeText: {
-    color: COLORS.white,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  productBody: {
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  productName: {
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 18,
+    fontWeight: '900',
     color: COLORS.text,
   },
-  productPrice: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: COLORS.primary,
+  taskCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    ...cardShadow,
   },
-  productUnit: {
-    fontSize: 11,
+  taskImg: {
+    width: 72,
+    height: 58,
+    borderRadius: 14,
+    backgroundColor: COLORS.surfaceWarm,
+  },
+  taskTextCol: {
+    flex: 1,
+    gap: 3,
+  },
+  taskTitle: {
+    fontSize: 17,
+    fontWeight: '900',
+    color: COLORS.text,
+  },
+  taskSub: {
+    fontSize: 13,
     fontWeight: '600',
     color: COLORS.textMuted,
   },

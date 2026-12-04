@@ -1,7 +1,8 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Headphones, Home, Mic, Package, Wallet } from 'lucide-react-native';
-import { COLORS, formatNumber, Language, Screen, TRANSLATIONS } from '@krishi/shared';
+import { COLORS, Language, Screen, TRANSLATIONS } from '@krishi/shared';
+import { formatFarmerNumber } from '../farmerContent';
 
 type BottomNavProps = {
   activeScreen: Screen;
@@ -79,7 +80,9 @@ export function BottomNav({
                   />
                   {showBadge ? (
                     <View style={styles.badge}>
-                      <Text style={styles.badgeText}>{formatNumber(pendingCount)}</Text>
+                      <Text style={styles.badgeText}>
+                        {formatFarmerNumber(pendingCount, lang)}
+                      </Text>
                     </View>
                   ) : null}
                 </View>
@@ -98,8 +101,6 @@ export function BottomNav({
 const styles = StyleSheet.create({
   outerWrap: {
     backgroundColor: COLORS.surface,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
     paddingBottom: Platform.OS === 'ios' ? 18 : 8,
   },
   voiceBarWrap: {
@@ -110,7 +111,7 @@ const styles = StyleSheet.create({
   },
   voiceBar: {
     backgroundColor: COLORS.primaryDark,
-    borderRadius: 18,
+    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 11,
     flexDirection: 'row',
